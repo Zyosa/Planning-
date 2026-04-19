@@ -1,0 +1,1627 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Emploi du temps interactif</title>
+    <style>
+      :root {
+        --bg: #f3f6fb;
+        --bg-2: #eaf0f8;
+        --card: rgba(255, 255, 255, 0.9);
+        --card-solid: #ffffff;
+        --text: #182235;
+        --muted: #667085;
+        --border: #d9e2ef;
+        --grid: #e8eef6;
+        --header: rgba(248, 250, 252, 0.96);
+        --shadow: 0 14px 35px rgba(15, 23, 42, 0.1);
+        --shadow-soft: 0 8px 24px rgba(15, 23, 42, 0.08);
+        --accent: #0f172a;
+        --danger-bg: #fee2e2;
+        --danger-text: #b91c1c;
+        --danger-border: #fecaca;
+      }
+
+      body.dark {
+        --bg: #0b1220;
+        --bg-2: #111a2d;
+        --card: rgba(17, 24, 39, 0.82);
+        --card-solid: #121a2b;
+        --text: #edf2ff;
+        --muted: #9aa8c7;
+        --border: #24304a;
+        --grid: #1e293b;
+        --header: rgba(15, 23, 42, 0.97);
+        --shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+        --shadow-soft: 0 10px 26px rgba(0, 0, 0, 0.24);
+        --accent: #f8fafc;
+        --danger-bg: rgba(127, 29, 29, 0.35);
+        --danger-text: #fecaca;
+        --danger-border: rgba(248, 113, 113, 0.25);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        scroll-behavior: smooth;
+      }
+      body {
+        margin: 0;
+        font-family: Inter, Arial, sans-serif;
+        color: var(--text);
+        background:
+          radial-gradient(
+            circle at top left,
+            rgba(99, 102, 241, 0.12),
+            transparent 28%
+          ),
+          radial-gradient(
+            circle at top right,
+            rgba(16, 185, 129, 0.1),
+            transparent 24%
+          ),
+          linear-gradient(180deg, var(--bg) 0%, var(--bg-2) 100%);
+        transition:
+          background 0.25s ease,
+          color 0.25s ease;
+      }
+
+      .container {
+        max-width: 1720px;
+        margin: 0 auto;
+        padding: 22px;
+      }
+
+      .hero {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 16px;
+        flex-wrap: wrap;
+        margin-bottom: 18px;
+      }
+
+      .hero h1 {
+        margin: 0 0 8px;
+        font-size: clamp(28px, 4vw, 44px);
+        line-height: 1.02;
+        letter-spacing: -0.02em;
+      }
+
+      .subtitle {
+        margin: 0;
+        color: var(--muted);
+        font-size: 15px;
+      }
+
+      .actions {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .btn {
+        border: 1px solid transparent;
+        border-radius: 16px;
+        padding: 11px 16px;
+        font-size: 14px;
+        font-weight: 800;
+        cursor: pointer;
+        transition: 0.18s ease;
+        box-shadow: var(--shadow-soft);
+      }
+      .btn:hover {
+        transform: translateY(-1px);
+      }
+      .btn:active {
+        transform: translateY(0);
+      }
+
+      .btn-primary {
+        background: var(--accent);
+        color: var(--bg);
+        box-shadow: none;
+      }
+
+      .btn-secondary {
+        background: var(--card-solid);
+        color: var(--text);
+        border-color: var(--border);
+      }
+
+      .btn-danger {
+        background: var(--danger-bg);
+        color: var(--danger-text);
+        border-color: var(--danger-border);
+      }
+
+      .top-grid {
+        display: grid;
+        grid-template-columns: 340px 1fr;
+        gap: 18px;
+        margin-bottom: 18px;
+      }
+
+      .card {
+        background: var(--card);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border: 1px solid var(--border);
+        border-radius: 26px;
+        box-shadow: var(--shadow);
+      }
+
+      .panel {
+        padding: 18px;
+      }
+      .panel h2 {
+        margin: 0 0 14px;
+        font-size: 18px;
+      }
+
+      .stats {
+        display: grid;
+        gap: 12px;
+      }
+
+      .stat {
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        padding: 12px 14px;
+        background: color-mix(in srgb, var(--card-solid) 88%, transparent);
+      }
+
+      .stat-label {
+        font-size: 12px;
+        color: var(--muted);
+        margin-bottom: 4px;
+      }
+      .stat-value {
+        font-size: 22px;
+        font-weight: 900;
+      }
+
+      .sync-box {
+        margin-top: 12px;
+        border: 1px dashed var(--border);
+        border-radius: 18px;
+        padding: 12px;
+        background: color-mix(in srgb, var(--card-solid) 90%, transparent);
+      }
+
+      .sync-box p {
+        margin: 0 0 10px;
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.45;
+      }
+
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-content: start;
+        margin-bottom: 14px;
+      }
+
+      .pill {
+        border-radius: 999px;
+        padding: 10px 14px;
+        font-size: 13px;
+        font-weight: 800;
+        color: white;
+        box-shadow: var(--shadow-soft);
+      }
+
+      .mini-stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 12px;
+        margin-top: 12px;
+      }
+
+      .type-stat {
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        padding: 12px;
+        background: color-mix(in srgb, var(--card-solid) 88%, transparent);
+      }
+
+      .type-stat .name {
+        font-size: 13px;
+        color: var(--muted);
+        margin-bottom: 8px;
+      }
+      .type-stat .hours {
+        font-size: 20px;
+        font-weight: 900;
+      }
+
+      .planning-card {
+        padding: 12px;
+      }
+      .planning-wrapper {
+        overflow: auto;
+        border-radius: 20px;
+        border: 1px solid var(--border);
+        background: var(--card-solid);
+        max-height: 78vh;
+        touch-action: pan-x pan-y;
+      }
+
+      .planning-grid {
+        display: grid;
+        grid-template-columns: 84px repeat(7, minmax(180px, 1fr));
+        grid-template-rows: 58px repeat(24, 72px);
+        min-width: 1420px;
+        position: relative;
+      }
+
+      .head-cell {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        background: var(--header);
+        border-bottom: 1px solid var(--border);
+        border-right: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 900;
+        backdrop-filter: blur(10px);
+      }
+
+      .corner {
+        left: 0;
+        z-index: 30;
+      }
+
+      .hour-cell {
+        position: sticky;
+        left: 0;
+        z-index: 10;
+        background: var(--header);
+        border-right: 1px solid var(--border);
+        border-bottom: 1px solid var(--grid);
+        display: flex;
+        align-items: start;
+        justify-content: center;
+        padding-top: 8px;
+        font-size: 12px;
+        color: var(--muted);
+        font-weight: 800;
+        backdrop-filter: blur(10px);
+      }
+
+      .slot {
+        border-right: 1px solid var(--grid);
+        border-bottom: 1px solid var(--grid);
+        background: linear-gradient(
+          180deg,
+          color-mix(in srgb, var(--card-solid) 100%, transparent) 0%,
+          color-mix(in srgb, var(--card-solid) 94%, transparent) 100%
+        );
+        position: relative;
+        cursor: pointer;
+        transition: background 0.15s ease;
+      }
+
+      .slot:hover {
+        background: color-mix(in srgb, var(--card-solid) 86%, #dbeafe 14%);
+      }
+      body.dark .slot:hover {
+        background: color-mix(in srgb, var(--card-solid) 86%, #1d4ed8 14%);
+      }
+
+      .slot-label {
+        position: absolute;
+        top: 6px;
+        left: 8px;
+        font-size: 11px;
+        color: #c0cad8;
+        pointer-events: none;
+      }
+
+      .drag-highlight {
+        outline: 3px dashed rgba(59, 130, 246, 0.45);
+        outline-offset: -3px;
+        background: color-mix(
+          in srgb,
+          var(--card-solid) 78%,
+          #bfdbfe 22%
+        ) !important;
+      }
+
+      .events-layer {
+        position: absolute;
+        top: 58px;
+        left: 84px;
+        right: 0;
+        bottom: 0;
+        pointer-events: none;
+      }
+
+      .event {
+        position: absolute;
+        border-radius: 18px;
+        color: white;
+        padding: 10px 10px 8px;
+        box-shadow: 0 12px 24px rgba(15, 23, 42, 0.16);
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        pointer-events: auto;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        transition:
+          transform 0.15s ease,
+          box-shadow 0.15s ease,
+          opacity 0.15s ease;
+        user-select: none;
+        touch-action: none;
+      }
+      .event:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 16px 32px rgba(15, 23, 42, 0.22);
+      }
+      .event.dragging {
+        opacity: 0.7;
+        transform: scale(1.02);
+        box-shadow: 0 18px 40px rgba(15, 23, 42, 0.28);
+        z-index: 999;
+      }
+      .event.resizing {
+        opacity: 0.85;
+        z-index: 999;
+      }
+
+      .event-top {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        align-items: start;
+      }
+
+      .event-title {
+        font-weight: 900;
+        font-size: 13px;
+        line-height: 1.2;
+        word-break: break-word;
+      }
+      .event-time {
+        font-size: 11px;
+        opacity: 0.95;
+      }
+      .event-note {
+        font-size: 11px;
+        line-height: 1.3;
+        opacity: 0.96;
+        word-break: break-word;
+      }
+
+      .mini-actions {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .mini-btn {
+        border: none;
+        border-radius: 10px;
+        padding: 5px 8px;
+        font-size: 11px;
+        font-weight: 800;
+        cursor: pointer;
+        color: white;
+        background: rgba(255, 255, 255, 0.18);
+        backdrop-filter: blur(3px);
+      }
+      .mini-btn:hover {
+        background: rgba(255, 255, 255, 0.28);
+      }
+
+      .drag-hint {
+        font-size: 11px;
+        opacity: 0.9;
+        padding: 3px 8px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.16);
+        width: fit-content;
+      }
+
+      .resize-handle {
+        margin-top: auto;
+        height: 12px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.28);
+        cursor: ns-resize;
+        position: relative;
+        flex-shrink: 0;
+      }
+
+      .resize-handle::after {
+        content: "";
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        width: 28px;
+        height: 3px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.75);
+      }
+
+      .mobile-board {
+        display: none;
+        gap: 12px;
+      }
+
+      .mobile-day {
+        border: 1px solid var(--border);
+        background: color-mix(in srgb, var(--card-solid) 92%, transparent);
+        border-radius: 20px;
+        padding: 14px;
+      }
+
+      .mobile-day h3 {
+        margin: 0 0 12px;
+        font-size: 16px;
+      }
+
+      .mobile-event {
+        border-radius: 16px;
+        padding: 12px;
+        color: white;
+        margin-bottom: 10px;
+        box-shadow: var(--shadow-soft);
+      }
+
+      .mobile-empty {
+        font-size: 13px;
+        color: var(--muted);
+        border: 1px dashed var(--border);
+        border-radius: 14px;
+        padding: 12px;
+        text-align: center;
+      }
+
+      .modal {
+        position: fixed;
+        inset: 0;
+        background: rgba(9, 14, 28, 0.56);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 18px;
+        z-index: 100;
+      }
+      .modal.open {
+        display: flex;
+      }
+
+      .modal-box {
+        width: min(100%, 580px);
+        background: var(--card-solid);
+        color: var(--text);
+        border-radius: 26px;
+        padding: 20px;
+        box-shadow: 0 24px 70px rgba(15, 23, 42, 0.3);
+        border: 1px solid var(--border);
+      }
+
+      .modal-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 16px;
+      }
+      .modal-head h3 {
+        margin: 0;
+        font-size: 22px;
+      }
+
+      .close-btn {
+        width: 38px;
+        height: 38px;
+        border: 1px solid var(--border);
+        background: var(--card-solid);
+        color: var(--text);
+        border-radius: 12px;
+        cursor: pointer;
+        font-size: 18px;
+      }
+
+      .form-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 14px;
+      }
+
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+      }
+      .field.full {
+        grid-column: 1 / -1;
+      }
+      .field label {
+        font-size: 13px;
+        font-weight: 800;
+        color: var(--text);
+      }
+
+      .field input,
+      .field select,
+      .field textarea {
+        width: 100%;
+        border: 1px solid var(--border);
+        background: var(--card-solid);
+        color: var(--text);
+        border-radius: 14px;
+        padding: 11px 12px;
+        font-size: 14px;
+        outline: none;
+      }
+
+      .field textarea {
+        min-height: 84px;
+        resize: vertical;
+      }
+      .field input:focus,
+      .field select:focus,
+      .field textarea:focus {
+        border-color: #93c5fd;
+        box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.12);
+      }
+
+      .modal-actions {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-top: 18px;
+      }
+      .left-actions,
+      .right-actions {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .helper {
+        margin-top: 10px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .empty-tip {
+        font-size: 13px;
+        color: var(--muted);
+        margin-top: 8px;
+      }
+
+      @media (max-width: 1100px) {
+        .top-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      @media (max-width: 900px) {
+        .planning-wrapper {
+          display: none;
+        }
+        .mobile-board {
+          display: grid;
+        }
+        .actions {
+          width: 100%;
+        }
+        .actions .btn {
+          flex: 1 1 150px;
+        }
+      }
+
+      @media (max-width: 700px) {
+        .container {
+          padding: 14px;
+        }
+        .form-grid {
+          grid-template-columns: 1fr;
+        }
+        .modal-box {
+          padding: 16px;
+        }
+      }
+
+      @media print {
+        body {
+          background: white !important;
+          color: black !important;
+        }
+        .hero,
+        .actions,
+        .modal,
+        .top-grid,
+        .empty-tip,
+        .helper,
+        .mini-actions,
+        .drag-hint,
+        .mobile-board,
+        .slot-label {
+          display: none !important;
+        }
+        .container {
+          max-width: 100% !important;
+          padding: 0 !important;
+          margin: 0 !important;
+        }
+        .card,
+        .planning-card,
+        .planning-wrapper {
+          box-shadow: none !important;
+          border: none !important;
+          background: white !important;
+        }
+        .planning-wrapper {
+          display: block !important;
+          overflow: visible !important;
+          max-height: none !important;
+        }
+        .planning-grid {
+          min-width: 0 !important;
+          width: 100% !important;
+          transform: scale(0.82);
+          transform-origin: top left;
+        }
+        .head-cell,
+        .hour-cell,
+        .slot {
+          background: white !important;
+        }
+        .event {
+          box-shadow: none !important;
+          border: none !important;
+          -webkit-print-color-adjust: exact !important;
+          print-color-adjust: exact !important;
+        }
+        @page {
+          size: landscape;
+          margin: 10mm;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="hero">
+        <div>
+          <h1>Emploi du temps interactif</h1>
+          <p class="subtitle">
+            24h / 24 · 7j / 7 · glisser-déposer · mobile · PDF · stats ·
+            chevauchements propres
+          </p>
+        </div>
+        <div class="actions">
+          <button class="btn btn-secondary" id="themeButton">
+            🌙 Mode sombre
+          </button>
+          <button class="btn btn-secondary" onclick="window.print()">
+            🖨️ Export PDF
+          </button>
+          <button class="btn btn-primary" id="addButton">
+            + Ajouter un créneau
+          </button>
+          <button class="btn btn-secondary" id="sampleButton">Exemple</button>
+          <button class="btn btn-danger" id="clearButton">Tout effacer</button>
+        </div>
+      </div>
+
+      <div class="top-grid">
+        <div class="card panel">
+          <h2>Résumé</h2>
+          <div class="stats">
+            <div class="stat">
+              <div class="stat-label">Créneaux</div>
+              <div class="stat-value" id="statCount">0</div>
+            </div>
+            <div class="stat">
+              <div class="stat-label">Heures planifiées</div>
+              <div class="stat-value" id="statHours">0h</div>
+            </div>
+            <div class="stat">
+              <div class="stat-label">Sauvegarde</div>
+              <div class="stat-value" style="font-size: 16px">Cloud</div>
+            </div>
+          </div>
+          <div class="sync-box">
+            <p>
+              <strong>Synchronisation active :</strong> ton planning est relié à
+              Firebase et se met à jour entre tes appareils.
+            </p>
+            <button class="btn btn-secondary" id="syncInfoButton">
+              Voir l'idée
+            </button>
+          </div>
+          <p class="empty-tip">
+            Astuce : sur ordinateur, glisse un créneau pour le déplacer. Sur
+            mobile, utilise le bouton Modifier.
+          </p>
+        </div>
+
+        <div class="card panel">
+          <h2>Types d'activités</h2>
+          <div class="legend" id="legend"></div>
+          <div class="mini-stats" id="typeStats"></div>
+        </div>
+      </div>
+
+      <div class="card planning-card" id="captureArea">
+        <div class="planning-wrapper">
+          <div class="planning-grid" id="planningGrid"></div>
+        </div>
+        <div class="mobile-board" id="mobileBoard"></div>
+      </div>
+    </div>
+
+    <div class="modal" id="eventModal">
+      <div class="modal-box">
+        <div class="modal-head">
+          <h3 id="modalTitle">Ajouter un créneau</h3>
+          <button class="close-btn" id="closeModal">×</button>
+        </div>
+
+        <div class="form-grid">
+          <div class="field full">
+            <label for="title">Titre</label>
+            <input
+              id="title"
+              type="text"
+              placeholder="Ex. Travail, sport, appel, lecture..."
+            />
+          </div>
+
+          <div class="field">
+            <label for="day">Jour</label>
+            <select id="day"></select>
+          </div>
+
+          <div class="field">
+            <label for="type">Type</label>
+            <select id="type"></select>
+          </div>
+
+          <div class="field">
+            <label for="start">Début</label>
+            <input id="start" type="time" step="1800" value="08:00" />
+          </div>
+
+          <div class="field">
+            <label for="end">Fin</label>
+            <input id="end" type="time" step="1800" value="09:00" />
+          </div>
+
+          <div class="field full">
+            <label for="note">Note</label>
+            <textarea id="note" placeholder="Détail optionnel..."></textarea>
+          </div>
+        </div>
+
+        <div class="helper">
+          Les créneaux qui se chevauchent s'affichent automatiquement côte à
+          côte.
+        </div>
+
+        <div class="modal-actions">
+          <div class="left-actions">
+            <button
+              class="btn btn-danger"
+              id="deleteButton"
+              style="display: none"
+            >
+              Supprimer
+            </button>
+          </div>
+          <div class="right-actions">
+            <button class="btn btn-secondary" id="cancelButton">Annuler</button>
+            <button class="btn btn-primary" id="saveButton">Enregistrer</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Firebase -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+
+    <script>
+      const firebaseConfig = {
+        apiKey: "AIzaSyDOSVuY6WM55RjDrKtXMUeJOn4EQF12cv4",
+        authDomain: "emploi-du-temps-cdd45.firebaseapp.com",
+        projectId: "emploi-du-temps-cdd45",
+        storageBucket: "emploi-du-temps-cdd45.firebasestorage.app",
+        messagingSenderId: "395599854022",
+        appId: "1:395599854022:web:dc74e6a829f7c335611ac7",
+      };
+
+      firebase.initializeApp(firebaseConfig);
+      const db = firebase.firestore();
+
+      const jours = [
+        "Lundi",
+        "Mardi",
+        "Mercredi",
+        "Jeudi",
+        "Vendredi",
+        "Samedi",
+        "Dimanche",
+      ];
+      const hourHeight = 72;
+      const leftColWidth = 84;
+      const themeKey = "emploi_du_temps_theme";
+
+      const typeColors = {
+        Travail: "linear-gradient(180deg, #3b82f6 0%, #2563eb 100%)",
+        Études: "linear-gradient(180deg, #8b5cf6 0%, #7c3aed 100%)",
+        Sport: "linear-gradient(180deg, #10b981 0%, #059669 100%)",
+        Perso: "linear-gradient(180deg, #f59e0b 0%, #d97706 100%)",
+        Pause: "linear-gradient(180deg, #64748b 0%, #475569 100%)",
+        "Rendez-vous": "linear-gradient(180deg, #ef4444 0%, #dc2626 100%)",
+        Projet: "linear-gradient(180deg, #ec4899 0%, #db2777 100%)",
+      };
+
+      let events = [];
+      let editingId = null;
+      let dragState = null;
+      let resizeState = null;
+
+      const planningGrid = document.getElementById("planningGrid");
+      const mobileBoard = document.getElementById("mobileBoard");
+      const modal = document.getElementById("eventModal");
+      const modalTitle = document.getElementById("modalTitle");
+      const deleteButton = document.getElementById("deleteButton");
+      const themeButton = document.getElementById("themeButton");
+
+      const titleInput = document.getElementById("title");
+      const dayInput = document.getElementById("day");
+      const typeInput = document.getElementById("type");
+      const startInput = document.getElementById("start");
+      const endInput = document.getElementById("end");
+      const noteInput = document.getElementById("note");
+
+      function loadEventsRealtime() {
+        db.collection("planning").onSnapshot(
+          (snapshot) => {
+            events = snapshot.docs.map((doc) => ({
+              id: doc.id,
+              ...doc.data(),
+            }));
+            render();
+          },
+          (error) => {
+            alert("Erreur lecture Firestore : " + error.message);
+          },
+        );
+      }
+
+      function applyTheme() {
+        const saved = localStorage.getItem(themeKey) || "light";
+        document.body.classList.toggle("dark", saved === "dark");
+        themeButton.textContent =
+          saved === "dark" ? "☀️ Mode clair" : "🌙 Mode sombre";
+      }
+
+      function toggleTheme() {
+        const dark = document.body.classList.contains("dark");
+        localStorage.setItem(themeKey, dark ? "light" : "dark");
+        applyTheme();
+      }
+
+      function fillSelects() {
+        dayInput.innerHTML = jours
+          .map((j) => `<option value="${j}">${j}</option>`)
+          .join("");
+        typeInput.innerHTML = Object.keys(typeColors)
+          .map((t) => `<option value="${t}">${t}</option>`)
+          .join("");
+        document.getElementById("legend").innerHTML = Object.keys(typeColors)
+          .map((type) => {
+            return `<span class="pill" style="background:${typeColors[type]};">${type}</span>`;
+          })
+          .join("");
+      }
+
+      function timeToMinutes(time) {
+        const [h, m] = time.split(":").map(Number);
+        return h * 60 + m;
+      }
+
+      function minutesToTime(minutes) {
+        const safe = Math.max(0, Math.min(minutes, 1439));
+        const h = Math.floor(safe / 60);
+        const m = safe % 60;
+        return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+      }
+
+      function snapToThirty(minutes) {
+        return Math.max(0, Math.min(1410, Math.round(minutes / 30) * 30));
+      }
+
+      function formatDuration(minutes) {
+        const h = Math.floor(minutes / 60);
+        const m = minutes % 60;
+        if (h && m) return `${h}h${String(m).padStart(2, "0")}`;
+        if (h) return `${h}h`;
+        return `${m} min`;
+      }
+
+      function defaultFormValues() {
+        return {
+          title: "",
+          day: "Lundi",
+          type: "Travail",
+          start: "08:00",
+          end: "09:00",
+          note: "",
+        };
+      }
+
+      function openModal(data = null) {
+        const values = { ...defaultFormValues(), ...(data || {}) };
+        titleInput.value = values.title;
+        dayInput.value = values.day;
+        typeInput.value = values.type;
+        startInput.value = values.start;
+        endInput.value = values.end;
+        noteInput.value = values.note || "";
+        modalTitle.textContent = editingId
+          ? "Modifier un créneau"
+          : "Ajouter un créneau";
+        deleteButton.style.display = editingId ? "inline-block" : "none";
+        modal.classList.add("open");
+        setTimeout(() => titleInput.focus(), 40);
+      }
+
+      function closeModal() {
+        modal.classList.remove("open");
+        editingId = null;
+        modalTitle.textContent = "Ajouter un créneau";
+        deleteButton.style.display = "none";
+      }
+
+      function createEventObject() {
+        return {
+          id: editingId || crypto.randomUUID(),
+          title: titleInput.value.trim(),
+          day: dayInput.value,
+          type: typeInput.value,
+          start: startInput.value,
+          end: endInput.value,
+          note: noteInput.value.trim(),
+        };
+      }
+
+      function validateEvent(evt) {
+        if (!evt.title) {
+          alert("Ajoute un titre.");
+          return false;
+        }
+        if (!evt.start || !evt.end) {
+          alert("Choisis une heure de début et de fin.");
+          return false;
+        }
+        if (timeToMinutes(evt.end) <= timeToMinutes(evt.start)) {
+          alert("L'heure de fin doit être après l'heure de début.");
+          return false;
+        }
+        return true;
+      }
+
+      async function saveCurrentEvent() {
+        const evt = createEventObject();
+        if (!validateEvent(evt)) return;
+
+        const payload = {
+          title: evt.title,
+          day: evt.day,
+          type: evt.type,
+          start: evt.start,
+          end: evt.end,
+          note: evt.note,
+        };
+
+        try {
+          if (editingId) {
+            await db.collection("planning").doc(editingId).set(payload);
+          } else {
+            await db.collection("planning").add(payload);
+          }
+          closeModal();
+        } catch (error) {
+          alert("Erreur ajout/modification : " + error.message);
+        }
+      }
+
+      function editEvent(id) {
+        const evt = events.find((e) => e.id === id);
+        if (!evt) return;
+        editingId = id;
+        openModal(evt);
+      }
+
+      async function deleteCurrentEvent() {
+        if (!editingId) return;
+        try {
+          await db.collection("planning").doc(editingId).delete();
+          closeModal();
+        } catch (error) {
+          alert("Erreur suppression : " + error.message);
+        }
+      }
+
+      async function clearAll() {
+        if (!confirm("Supprimer tout le planning ?")) return;
+        try {
+          const snapshot = await db.collection("planning").get();
+          for (const doc of snapshot.docs) {
+            await doc.ref.delete();
+          }
+        } catch (error) {
+          alert("Erreur suppression totale : " + error.message);
+        }
+      }
+
+      async function loadSample() {
+        try {
+          const samples = [
+            {
+              title: "Travail profond",
+              day: "Lundi",
+              type: "Travail",
+              start: "09:00",
+              end: "11:30",
+              note: "Tâches importantes",
+            },
+            {
+              title: "Sport",
+              day: "Lundi",
+              type: "Sport",
+              start: "10:00",
+              end: "11:00",
+              note: "Chevauchement",
+            },
+            {
+              title: "Cours",
+              day: "Mardi",
+              type: "Études",
+              start: "14:00",
+              end: "16:00",
+              note: "",
+            },
+            {
+              title: "Projet perso",
+              day: "Jeudi",
+              type: "Projet",
+              start: "20:00",
+              end: "22:00",
+              note: "",
+            },
+          ];
+
+          for (const evt of samples) {
+            await db.collection("planning").add(evt);
+          }
+        } catch (error) {
+          alert("Erreur Firebase : " + error.message);
+        }
+      }
+
+      function buildOverlapLayout(dayEvents) {
+        const sorted = [...dayEvents].sort((a, b) => {
+          const diff = timeToMinutes(a.start) - timeToMinutes(b.start);
+          if (diff !== 0) return diff;
+          return timeToMinutes(a.end) - timeToMinutes(b.end);
+        });
+
+        const groups = [];
+        let currentGroup = [];
+        let currentEnd = -1;
+
+        for (const evt of sorted) {
+          const start = timeToMinutes(evt.start);
+          const end = timeToMinutes(evt.end);
+          if (!currentGroup.length || start < currentEnd) {
+            currentGroup.push(evt);
+            currentEnd = Math.max(currentEnd, end);
+          } else {
+            groups.push(currentGroup);
+            currentGroup = [evt];
+            currentEnd = end;
+          }
+        }
+        if (currentGroup.length) groups.push(currentGroup);
+
+        const layoutMap = new Map();
+        groups.forEach((group) => {
+          const columns = [];
+          group.forEach((evt) => {
+            let placed = false;
+            for (let i = 0; i < columns.length; i++) {
+              const last = columns[i][columns[i].length - 1];
+              if (timeToMinutes(last.end) <= timeToMinutes(evt.start)) {
+                columns[i].push(evt);
+                layoutMap.set(evt.id, { col: i, total: 0 });
+                placed = true;
+                break;
+              }
+            }
+            if (!placed) {
+              columns.push([evt]);
+              layoutMap.set(evt.id, { col: columns.length - 1, total: 0 });
+            }
+          });
+          group.forEach((evt) => {
+            const current = layoutMap.get(evt.id);
+            current.total = columns.length;
+            layoutMap.set(evt.id, current);
+          });
+        });
+        return layoutMap;
+      }
+
+      function updateStats() {
+        document.getElementById("statCount").textContent = events.length;
+        const total = events.reduce(
+          (sum, evt) =>
+            sum + (timeToMinutes(evt.end) - timeToMinutes(evt.start)),
+          0,
+        );
+        document.getElementById("statHours").textContent =
+          formatDuration(total);
+
+        const byType = {};
+        Object.keys(typeColors).forEach((type) => (byType[type] = 0));
+        events.forEach(
+          (evt) =>
+            (byType[evt.type] =
+              (byType[evt.type] || 0) +
+              (timeToMinutes(evt.end) - timeToMinutes(evt.start))),
+        );
+
+        document.getElementById("typeStats").innerHTML = Object.keys(typeColors)
+          .map(
+            (type) => `
+              <div class="type-stat">
+                <div class="name">${escapeHtml(type)}</div>
+                <div class="hours">${formatDuration(byType[type] || 0)}</div>
+              </div>
+            `,
+          )
+          .join("");
+      }
+
+      function createHeaders() {
+        const corner = document.createElement("div");
+        corner.className = "head-cell corner";
+        corner.textContent = "Heure";
+        corner.style.gridColumn = "1";
+        corner.style.gridRow = "1";
+        planningGrid.appendChild(corner);
+
+        jours.forEach((day, i) => {
+          const d = document.createElement("div");
+          d.className = "head-cell";
+          d.textContent = day;
+          d.style.gridColumn = String(i + 2);
+          d.style.gridRow = "1";
+          planningGrid.appendChild(d);
+        });
+      }
+
+      function createTimeAndSlots() {
+        for (let h = 0; h < 24; h++) {
+          const hourCell = document.createElement("div");
+          hourCell.className = "hour-cell";
+          hourCell.textContent = `${String(h).padStart(2, "0")}:00`;
+          hourCell.style.gridColumn = "1";
+          hourCell.style.gridRow = String(h + 2);
+          planningGrid.appendChild(hourCell);
+
+          jours.forEach((day, d) => {
+            const slot = document.createElement("div");
+            slot.className = "slot";
+            slot.style.gridColumn = String(d + 2);
+            slot.style.gridRow = String(h + 2);
+            slot.dataset.day = day;
+            slot.dataset.hour = h;
+            slot.innerHTML = '<span class="slot-label">+</span>';
+            slot.addEventListener("click", () => {
+              if (dragState) return;
+              editingId = null;
+              const start = `${String(h).padStart(2, "0")}:00`;
+              const end =
+                h === 23 ? "23:59" : `${String(h + 1).padStart(2, "0")}:00`;
+              openModal({ day, start, end });
+            });
+            planningGrid.appendChild(slot);
+          });
+        }
+      }
+
+      function clearDropHighlights() {
+        document
+          .querySelectorAll(".drag-highlight")
+          .forEach((el) => el.classList.remove("drag-highlight"));
+      }
+
+      function getDropTargetFromPointer(clientX, clientY) {
+        const element = document.elementFromPoint(clientX, clientY);
+        if (!element) return null;
+        const slot = element.closest(".slot");
+        if (!slot) return null;
+        return { day: slot.dataset.day, hour: Number(slot.dataset.hour), slot };
+      }
+
+      function startDrag(evt, eventDiv, eventData) {
+        if (window.innerWidth <= 900) return;
+        const target = evt.target;
+        if (target.closest(".mini-btn") || target.closest(".resize-handle"))
+          return;
+
+        evt.preventDefault();
+        dragState = {
+          id: eventData.id,
+          duration:
+            timeToMinutes(eventData.end) - timeToMinutes(eventData.start),
+        };
+        eventDiv.classList.add("dragging");
+
+        function onMove(moveEvt) {
+          const point = moveEvt.touches ? moveEvt.touches[0] : moveEvt;
+          clearDropHighlights();
+          const targetInfo = getDropTargetFromPointer(
+            point.clientX,
+            point.clientY,
+          );
+          if (targetInfo) {
+            targetInfo.slot.classList.add("drag-highlight");
+            dragState.targetDay = targetInfo.day;
+            dragState.targetHour = targetInfo.hour;
+          }
+        }
+
+        async function onEnd() {
+          document.removeEventListener("mousemove", onMove);
+          document.removeEventListener("mouseup", onEnd);
+          document.removeEventListener("touchmove", onMove);
+          document.removeEventListener("touchend", onEnd);
+          eventDiv.classList.remove("dragging");
+
+          if (
+            dragState &&
+            dragState.targetDay != null &&
+            dragState.targetHour != null
+          ) {
+            const index = events.findIndex((e) => e.id === dragState.id);
+            if (index >= 0) {
+              const startMinutes = snapToThirty(dragState.targetHour * 60);
+              const endMinutes = Math.min(
+                startMinutes + dragState.duration,
+                1439,
+              );
+              const adjustedEnd =
+                endMinutes <= startMinutes
+                  ? Math.min(startMinutes + 30, 1439)
+                  : endMinutes;
+
+              try {
+                await db
+                  .collection("planning")
+                  .doc(dragState.id)
+                  .update({
+                    day: dragState.targetDay,
+                    start: minutesToTime(startMinutes),
+                    end: minutesToTime(adjustedEnd),
+                  });
+              } catch (error) {
+                alert("Erreur déplacement : " + error.message);
+              }
+            }
+          }
+
+          clearDropHighlights();
+          dragState = null;
+        }
+
+        document.addEventListener("mousemove", onMove);
+        document.addEventListener("mouseup", onEnd);
+        document.addEventListener("touchmove", onMove, { passive: false });
+        document.addEventListener("touchend", onEnd);
+      }
+
+      function startResize(evt, eventDiv, eventData) {
+        if (window.innerWidth <= 900) return;
+        evt.preventDefault();
+        evt.stopPropagation();
+
+        const startY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+        const originalEnd = timeToMinutes(eventData.end);
+        const startMinutes = timeToMinutes(eventData.start);
+
+        resizeState = {
+          id: eventData.id,
+          startY,
+          originalEnd,
+          startMinutes,
+        };
+        eventDiv.classList.add("resizing");
+
+        function onMove(moveEvt) {
+          if (!resizeState) return;
+          const point = moveEvt.touches ? moveEvt.touches[0] : moveEvt;
+          const deltaY = point.clientY - resizeState.startY;
+          const deltaMinutes = Math.round((deltaY / hourHeight) * 60);
+          let newEnd = snapToThirty(resizeState.originalEnd + deltaMinutes);
+          newEnd = Math.max(
+            resizeState.startMinutes + 30,
+            Math.min(newEnd, 1439),
+          );
+
+          eventDiv.style.height = `${Math.max(
+            (newEnd - resizeState.startMinutes) * (hourHeight / 60) - 6,
+            26,
+          )}px`;
+        }
+
+        async function onEnd(moveEvt) {
+          if (!resizeState) return;
+
+          const point = moveEvt.changedTouches
+            ? moveEvt.changedTouches[0]
+            : moveEvt;
+          const deltaY = point.clientY - resizeState.startY;
+          const deltaMinutes = Math.round((deltaY / hourHeight) * 60);
+          let newEnd = snapToThirty(resizeState.originalEnd + deltaMinutes);
+          newEnd = Math.max(
+            resizeState.startMinutes + 30,
+            Math.min(newEnd, 1439),
+          );
+
+          document.removeEventListener("mousemove", onMove);
+          document.removeEventListener("mouseup", onEnd);
+          document.removeEventListener("touchmove", onMove);
+          document.removeEventListener("touchend", onEnd);
+
+          try {
+            await db
+              .collection("planning")
+              .doc(resizeState.id)
+              .update({
+                end: minutesToTime(newEnd),
+              });
+          } catch (error) {
+            alert("Erreur redimensionnement : " + error.message);
+          }
+
+          resizeState = null;
+        }
+
+        document.addEventListener("mousemove", onMove);
+        document.addEventListener("mouseup", onEnd);
+        document.addEventListener("touchmove", onMove, { passive: false });
+        document.addEventListener("touchend", onEnd);
+      }
+
+      function renderEvents() {
+        const oldLayer = document.querySelector(".events-layer");
+        if (oldLayer) oldLayer.remove();
+        const layer = document.createElement("div");
+        layer.className = "events-layer";
+        planningGrid.appendChild(layer);
+
+        const dayWidth = (planningGrid.clientWidth - leftColWidth) / 7;
+        const minuteHeight = hourHeight / 60;
+
+        jours.forEach((day, dayIndex) => {
+          const dayEvents = events.filter((e) => e.day === day);
+          const layout = buildOverlapLayout(dayEvents);
+
+          dayEvents.forEach((evt) => {
+            const startMin = timeToMinutes(evt.start);
+            const endMin = timeToMinutes(evt.end);
+            const duration = Math.max(20, endMin - startMin);
+            const leftBase = dayIndex * dayWidth;
+            const info = layout.get(evt.id) || { col: 0, total: 1 };
+            const gap = 6;
+            const colWidth = (dayWidth - gap * (info.total + 1)) / info.total;
+            const left = leftBase + gap + info.col * (colWidth + gap);
+            const top = startMin * minuteHeight + 2;
+            const height = Math.max(duration * minuteHeight - 6, 26);
+
+            const eventDiv = document.createElement("div");
+            eventDiv.className = "event";
+            eventDiv.dataset.eventId = evt.id;
+            eventDiv.style.left = `${left}px`;
+            eventDiv.style.top = `${top}px`;
+            eventDiv.style.width = `${Math.max(colWidth, 40)}px`;
+            eventDiv.style.height = `${height}px`;
+            eventDiv.style.background =
+              typeColors[evt.type] || typeColors.Travail;
+            eventDiv.innerHTML = `
+                  <div class="event-top">
+                    <div>
+                      <div class="event-title">${escapeHtml(evt.title)}</div>
+                      <div class="event-time">${evt.start} - ${evt.end}</div>
+                    </div>
+                  </div>
+                  ${
+                    evt.note
+                      ? `<div class="event-note">${escapeHtml(evt.note)}</div>`
+                      : ""
+                  }
+                  <div class="drag-hint">↕ Glisser pour déplacer</div>
+                  <div class="mini-actions">
+                    <button class="mini-btn" data-action="edit">Modifier</button>
+                    <button class="mini-btn" data-action="delete">Supprimer</button>
+                  </div>
+                  <div class="resize-handle" data-action="resize" title="Redimensionner"></div>
+                `;
+
+            eventDiv.addEventListener("mousedown", (e) => {
+              if (e.target.closest(".resize-handle")) return;
+              startDrag(e, eventDiv, evt);
+            });
+            eventDiv.addEventListener(
+              "touchstart",
+              (e) => {
+                if (e.target.closest(".resize-handle")) return;
+                startDrag(e, eventDiv, evt);
+              },
+              { passive: false },
+            );
+
+            const resizeHandle = eventDiv.querySelector(".resize-handle");
+            resizeHandle.addEventListener("mousedown", (e) =>
+              startResize(e, eventDiv, evt),
+            );
+            resizeHandle.addEventListener(
+              "touchstart",
+              (e) => startResize(e, eventDiv, evt),
+              { passive: false },
+            );
+
+            eventDiv.addEventListener("click", (e) => {
+              e.stopPropagation();
+              const action = e.target.dataset.action;
+              if (action === "edit") {
+                editEvent(evt.id);
+              } else if (action === "delete") {
+                deleteEventById(evt.id);
+              }
+            });
+
+            layer.appendChild(eventDiv);
+          });
+        });
+      }
+
+      function renderMobileBoard() {
+        const byDay = {};
+        jours.forEach((day) => {
+          byDay[day] = events
+            .filter((e) => e.day === day)
+            .sort((a, b) => timeToMinutes(a.start) - timeToMinutes(b.start));
+        });
+
+        mobileBoard.innerHTML = jours
+          .map((day) => {
+            const items = byDay[day];
+            return `
+                <div class="mobile-day">
+                  <h3>${day}</h3>
+                  ${
+                    items.length
+                      ? items
+                          .map(
+                            (evt) => `
+                    <div class="mobile-event" style="background:${typeColors[evt.type] || typeColors.Travail}">
+                      <div class="event-title">${escapeHtml(evt.title)}</div>
+                      <div class="event-time">${evt.start} - ${evt.end}</div>
+                      ${
+                        evt.note
+                          ? `<div class="event-note" style="margin-top:8px;">${escapeHtml(evt.note)}</div>`
+                          : ""
+                      }
+                      <div class="mini-actions" style="margin-top:10px;">
+                        <button class="mini-btn" onclick="editEvent('${evt.id}')">Modifier</button>
+                        <button class="mini-btn" onclick="deleteEventById('${evt.id}')">Supprimer</button>
+                      </div>
+                    </div>
+                  `,
+                          )
+                          .join("")
+                      : '<div class="mobile-empty">Aucun créneau</div>'
+                  }
+                </div>
+              `;
+          })
+          .join("");
+      }
+
+      async function deleteEventById(id) {
+        try {
+          await db.collection("planning").doc(id).delete();
+        } catch (error) {
+          alert("Erreur suppression : " + error.message);
+        }
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;")
+          .replaceAll("'", "&#039;");
+      }
+
+      function showSyncInfo() {
+        alert(
+          "Pour l'avoir sur mobile, le plus simple est de l'ouvrir via ton lien GitHub Pages. Ta synchronisation Firebase est active entre tes appareils.",
+        );
+      }
+
+      function render() {
+        planningGrid.innerHTML = "";
+        createHeaders();
+        createTimeAndSlots();
+        renderEvents();
+        renderMobileBoard();
+        updateStats();
+      }
+
+      window.editEvent = editEvent;
+      window.deleteEventById = deleteEventById;
+
+      document.getElementById("addButton").addEventListener("click", () => {
+        editingId = null;
+        openModal();
+      });
+
+      document
+        .getElementById("sampleButton")
+        .addEventListener("click", loadSample);
+      document
+        .getElementById("clearButton")
+        .addEventListener("click", clearAll);
+      document
+        .getElementById("saveButton")
+        .addEventListener("click", saveCurrentEvent);
+      document
+        .getElementById("cancelButton")
+        .addEventListener("click", closeModal);
+      document
+        .getElementById("closeModal")
+        .addEventListener("click", closeModal);
+      document
+        .getElementById("themeButton")
+        .addEventListener("click", toggleTheme);
+      document
+        .getElementById("syncInfoButton")
+        .addEventListener("click", showSyncInfo);
+      deleteButton.addEventListener("click", deleteCurrentEvent);
+
+      modal.addEventListener("click", (e) => {
+        if (e.target === modal) closeModal();
+      });
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") closeModal();
+      });
+      window.addEventListener("resize", render);
+
+      fillSelects();
+      applyTheme();
+      loadEventsRealtime();
+    </script>
+  </body>
+</html>
